@@ -182,6 +182,17 @@ div.invalid-highlight { outline: 2px solid #dc2626; outline-offset: 4px; border-
 .toast.error { background: #b91c1c; }
 @media (min-width: 1024px) { .toast { bottom: 28px; } }
 
+/* Production notes (Color Remarks + Additional Remarks) */
+.note { border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px; margin-bottom: 10px; }
+.note-top { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.note-num { width: 26px; height: 26px; border-radius: 13px; background: #1e3a8a; color: #fff; font-size: 13px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.note-top .form-input { flex: 1; min-width: 0; }
+.note-del { width: 44px; height: 44px; border-radius: 10px; border: 1.5px solid #fca5a5; color: #b91c1c; font-size: 16px; font-weight: 800; flex-shrink: 0; }
+.note-chips .chip { min-height: 38px; padding: 6px 12px; font-size: 13px; }
+.note-photo { display: flex; gap: 10px; align-items: center; margin-top: 10px; font-size: 13px; font-weight: 700; color: #1e3a8a; }
+.note-photo img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; border: 1px solid #cbd5e1; flex-shrink: 0; }
+.note-photo .btn-mini { margin-left: auto; background: #fef2f2; color: #b91c1c; }
+.note-empty { font-size: 13px; color: #64748b; margin-bottom: 10px; }
 </style>
 </head>
 <body data-step="0">
@@ -381,7 +392,7 @@ div.invalid-highlight { outline: 2px solid #dc2626; outline-offset: 4px; border-
               <div class="form-grid" id="colorRows"></div>
               <div class="form-field full sub-gap">
                 <label class="form-label">Color Remarks</label>
-                <textarea class="form-textarea" data-field="colorRemarks" placeholder="Notes about printing colors" rows="2"></textarea>
+                <div id="colorNotesBox" data-notes="colorNotes"></div>
               </div>
             </div>
           </div>
@@ -429,7 +440,7 @@ div.invalid-highlight { outline: 2px solid #dc2626; outline-offset: 4px; border-
           <div class="card k-orange">
             <div class="card-head">Additional Remarks</div>
             <div class="card-body">
-              <textarea class="form-textarea" data-field="additionalRemarks" placeholder="Any other production notes…" rows="4"></textarea>
+              <div id="addNotesBox" data-notes="addNotes"></div>
             </div>
           </div>
         </div>
@@ -898,6 +909,23 @@ div.invalid-highlight { outline: 2px solid #dc2626; outline-offset: 4px; border-
     margin: 0 50pt 5pt 50pt;
   }
 
+  /* Production notes + reference photos */
+  /* inline-block so a wrapped highlight is one box in both the preview and html2canvas */
+  .nt { display: inline-block; max-width: 100%; }
+  .n-b { font-weight: 700; }
+  .n-u { text-decoration: underline; }
+  .n-hl { background: #fde047; }
+  .n-red { color: #b91c1c; }
+  .n-big { font-size: 14pt; }
+  .pc-notes { line-height: 1.25; word-break: break-word; }
+  .pn { display: flex; align-items: baseline; gap: 6pt; padding: 3pt 8pt; border: 1.5pt solid #000; border-top: none; font-size: 11.1pt; }
+  .pn-n { display: inline-block; flex-shrink: 0; min-width: 14pt; height: 14pt; line-height: 14pt; border-radius: 7pt; background: #000; color: #fff; text-align: center; font-size: 9pt; font-weight: 700; }
+  .pn-ref { margin-left: auto; padding-left: 6pt; font-size: 10pt; font-weight: 700; color: #0066cc; white-space: nowrap; }
+  .pc-notes .pn-ref { margin-left: 0; padding-left: 3pt; }
+  .ph-head { background: #fff; border: 1.5pt solid #000; border-top: none; padding: 3pt 8pt; font-weight: 700; font-size: 11.1pt; }
+  .ph-row { display: flex; flex-wrap: wrap; gap: 8pt; border: 1.5pt solid #000; border-top: none; padding: 6pt 8pt; align-items: flex-start; }
+  .ph-item { display: flex; flex-direction: column; align-items: center; gap: 2pt; font-size: 10pt; font-weight: 700; }
+  .ph-item img { display: block; border: 1pt solid #000; }
 </style>
 </head>
 <body>
@@ -1038,7 +1066,7 @@ div.invalid-highlight { outline: 2px solid #dc2626; outline-offset: 4px; border-
     <div class="pc-value">{{color3}}</div>
     <div class="pc-value">{{color4}}</div>
     <div class="pc-value">{{color5}}</div>
-    <div class="pc-value" style="font-size:11.1pt; font-weight:400;">{{colorRemarks}}</div>
+    <div class="pc-value pc-notes" style="font-size:11.1pt; font-weight:400;">{{colorRemarks}}</div>
   </div>
 
   <div class="tri-grid">
@@ -1083,7 +1111,7 @@ div.invalid-highlight { outline: 2px solid #dc2626; outline-offset: 4px; border-
   </div>
 
   <div class="ar-header">ADDITIONAL REMARKS</div>
-  <div class="ar-block">{{additionalRemarks}}</div>
+  {{additionalRemarks}}{{photoBlock}}
 
   <div class="band band-med" style="margin-top:6pt; text-align:left; padding:4pt 8pt;">PAYMENT DETAILS</div>
   <div class="pay-grid">
@@ -1179,9 +1207,9 @@ div.invalid-highlight { outline: 2px solid #dc2626; outline-offset: 4px; border-
       lengthCm: '', widthCm: '', sideGussetCm: '', overlapCm: '',
       thickness: '', packingType: '', packingValue: '', tubeLengthCm: '',
       colors: [ {code:''}, {code:''}, {code:''}, {code:''}, {code:''} ],
-      colorRemarks: '',
+      colorNotes: [],
       anyChangeInDesign: '', artworkAttached: '', sampleAttached: '', colourShadeApproval: '',
-      additionalRemarks: '',
+      addNotes: [],
       paymentAdvance: { selected: false, value: '' },
       paymentBalance: { selected: false, value: '' },
       paymentOther: { selected: false, value: '' },
@@ -1255,6 +1283,7 @@ div.invalid-highlight { outline: 2px solid #dc2626; outline-offset: 4px; border-
     // Order-type tick: dark red with a thin black outline (two stacked strokes per arm).
     var CHECKMARK_IMG = '<span style="display:inline-block;position:relative;width:33pt;height:26pt;"><span style="position:absolute;left:0.65pt;top:14.95pt;width:15.21pt;height:4.60pt;background:#000;border-radius:2.30pt;transform:rotate(45.00deg);-webkit-transform:rotate(45.00deg);"></span><span style="position:absolute;left:5.76pt;top:9.95pt;width:27.98pt;height:4.60pt;background:#000;border-radius:2.30pt;transform:rotate(131.53deg);-webkit-transform:rotate(131.53deg);"></span><span style="position:absolute;left:1.65pt;top:15.95pt;width:13.21pt;height:2.60pt;background:#8b0000;border-radius:1.30pt;transform:rotate(45.00deg);-webkit-transform:rotate(45.00deg);"></span><span style="position:absolute;left:6.76pt;top:10.95pt;width:25.98pt;height:2.60pt;background:#8b0000;border-radius:1.30pt;transform:rotate(131.53deg);-webkit-transform:rotate(131.53deg);"></span></span>';
     let html = getPdfTemplate();
+    const nums = photoNumbers(form);
     // Single-pass replacement of {{...}} tokens
     const tokens = {
       '{{accNo}}': escapeHtml(form.accNo),
@@ -1311,7 +1340,7 @@ div.invalid-highlight { outline: 2px solid #dc2626; outline-offset: 4px; border-
       '{{color3}}': red(form.colors[2].code),
       '{{color4}}': red(form.colors[3].code),
       '{{color5}}': red(form.colors[4].code),
-      '{{colorRemarks}}': escapeHtml(form.colorRemarks),
+      '{{colorRemarks}}': colorNotesHtml(form, nums),
       '{{anyChangeInDesignYesSel}}': form.anyChangeInDesign === 'yes' ? '' : 'empty',
       '{{anyChangeInDesignYesRed}}': form.anyChangeInDesign === 'yes' ? 'red' : '',
       '{{anyChangeInDesignNoSel}}': form.anyChangeInDesign === 'no' ? '' : 'empty',
@@ -1328,7 +1357,8 @@ div.invalid-highlight { outline: 2px solid #dc2626; outline-offset: 4px; border-
       '{{colourShadeApprovalYesRed}}': form.colourShadeApproval === 'yes' ? 'red' : '',
       '{{colourShadeApprovalNoSel}}': form.colourShadeApproval === 'no' ? '' : 'empty',
       '{{colourShadeApprovalNoRed}}': form.colourShadeApproval === 'no' ? 'red' : '',
-      '{{additionalRemarks}}': escapeHtml(form.additionalRemarks),
+      '{{additionalRemarks}}': addNotesHtml(form, nums),
+      '{{photoBlock}}': photoBlockHtml(form, nums),
       '{{paymentAdvanceSel}}': form.paymentAdvance.selected ? 'checked' : '',
       '{{paymentAdvanceVal}}': form.paymentAdvance.value ? '<span class="red" style="margin-left:6pt;">' + escapeHtml(form.paymentAdvance.value) + '</span>' : '',
       '{{paymentBalanceSel}}': form.paymentBalance.selected ? 'checked' : '',
@@ -1369,6 +1399,137 @@ div.invalid-highlight { outline: 2px solid #dc2626; outline-offset: 4px; border-
       return Object.prototype.hasOwnProperty.call(tokens, m) ? tokens[m] : m;
     });
     return html;
+  }
+
+  // ===== Production notes (Color Remarks + Additional Remarks) =====
+  // Each note: { text, b, u, hl, red, big, photo: {src, w, h} | null }. Styles apply to the whole line.
+  const NOTE_KEYS = ['colorNotes', 'addNotes'];
+  const MAX_PHOTOS = 4;
+  const MAX_FILE_BYTES = 25 * 1024 * 1024;
+  const PHOTO_MAX_EDGE = 1400;   // px kept after downscaling; the print size is capped separately below
+  const CIRCLED = ['\u2460', '\u2461', '\u2462', '\u2463'];
+  const STYLE_CHIPS = [
+    { k: 'b', label: 'B' }, { k: 'u', label: 'U' }, { k: 'hl', label: '\uD83D\uDFE8 Highlight' },
+    { k: 'red', label: '\uD83D\uDFE5 Red' }, { k: 'big', label: 'A+' }
+  ];
+  function emptyNote() { return { text: '', b: false, u: false, hl: false, red: false, big: false, photo: null }; }
+  function hasContent(n) { return !!((n.text || '').trim() || n.photo); }
+  // Photo numbers run through the Color Remarks notes first, then the Additional Remarks notes.
+  function photoNumbers(form) {
+    const map = new Map(); let n = 0;
+    NOTE_KEYS.forEach(function(k) { (form[k] || []).forEach(function(note) { if (note.photo) map.set(note, ++n); }); });
+    return map;
+  }
+  function noteSpan(note) {
+    const cls = ['nt'].concat(STYLE_CHIPS.filter(function(c) { return note[c.k]; }).map(function(c) { return 'n-' + c.k; })).join(' ');
+    return '<span class="' + cls + '">' + escapeHtml(note.text) + '</span>';
+  }
+  function colorNotesHtml(form, nums) {
+    return (form.colorNotes || []).filter(hasContent).map(function(n) {
+      return '<div>' + noteSpan(n) + (n.photo ? '<span class="pn-ref">SEE ' + CIRCLED[nums.get(n) - 1] + '</span>' : '') + '</div>';
+    }).join('');
+  }
+  function addNotesHtml(form, nums) {
+    const rows = (form.addNotes || []).filter(hasContent);
+    if (!rows.length) return '<div class="ar-block"></div>';   // keep the empty box, as before
+    return rows.map(function(n, i) {
+      return '<div class="pn"><span class="pn-n">' + (i + 1) + '</span>' + noteSpan(n) +
+        (n.photo ? '<span class="pn-ref">SEE PHOTO ' + CIRCLED[nums.get(n) - 1] + '</span>' : '') + '</div>';
+    }).join('');
+  }
+  function photoBlockHtml(form, nums) {
+    if (!nums.size) return '';
+    const shown = (form.addNotes || []).filter(hasContent);
+    // Print box in pt. Capped because a taller page lowers the iPhone export scale (canvas limit), softening all text.
+    const box = nums.size === 1 ? [300, 200] : [170, 128];
+    let items = '';
+    nums.forEach(function(num, note) {
+      const p = note.photo, s = Math.min(box[0] / p.w, box[1] / p.h);
+      const w = Math.round(p.w * s), h = Math.round(p.h * s);
+      const where = (form.colorNotes || []).indexOf(note) !== -1 ? 'COLOR REMARKS' : 'NOTE ' + (shown.indexOf(note) + 1);
+      items += '<div class="ph-item"><img src="' + escapeHtml(p.src) + '" width="' + w + '" height="' + h +
+        '" style="width:' + w + 'pt;height:' + h + 'pt;" alt=""><span>' + CIRCLED[num - 1] + ' ' + where + '</span></div>';
+    });
+    return '<div class="ph-head">REFERENCE PHOTOS</div><div class="ph-row">' + items + '</div>';
+  }
+  function notesBox(key) { return document.querySelector('[data-notes="' + key + '"]'); }
+  function renderAllNotes() {
+    const nums = photoNumbers(state.form);
+    NOTE_KEYS.forEach(function(key) {
+      const list = state.form[key];
+      notesBox(key).innerHTML = (list.length ? '' : '<div class="note-empty">No notes yet (optional).</div>') +
+        list.map(function(n, i) {
+          return '<div class="note" data-i="' + i + '">' +
+            '<div class="note-top"><span class="note-num">' + (i + 1) + '</span>' +
+              '<input class="form-input note-text" type="text" placeholder="Type a note\u2026" value="' + escapeHtml(n.text) + '">' +
+              '<button type="button" class="note-del" data-act="del" aria-label="Delete note">\u2715</button></div>' +
+            '<div class="chip-group note-chips">' +
+              STYLE_CHIPS.map(function(c) {
+                return '<button type="button" class="chip' + (n[c.k] ? ' selected' : '') + '" data-act="' + c.k + '" aria-pressed="' + !!n[c.k] + '">' + c.label + '</button>';
+              }).join('') +
+              (n.photo ? '' : '<label class="chip">\uD83D\uDCF7 Photo<input type="file" accept="image/*" data-act="photo"></label>') +
+            '</div>' +
+            (n.photo ? '<div class="note-photo"><img src="' + escapeHtml(n.photo.src) + '" alt=""><span>Photo ' + CIRCLED[nums.get(n) - 1] + '</span>' +
+              '<button type="button" class="btn-mini" data-act="unphoto">Remove photo</button></div>' : '') +
+          '</div>';
+        }).join('') +
+        '<button type="button" class="btn btn-back" data-act="add">+ Add note</button>';
+    });
+  }
+  // Downscales on the phone and stores a JPEG data URL: same-origin, so html2canvas never hits CORS.
+  function loadPhoto(file) {
+    return new Promise(function(resolve, reject) {
+      if (!/^image\//.test(file.type) && !/\.(jpe?g|png|webp|gif|heic|heif)$/i.test(file.name)) return reject(new Error('That file is not an image'));
+      if (file.size > MAX_FILE_BYTES) return reject(new Error('Photo is larger than 25 MB'));
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = function() {
+        const s = Math.min(1, PHOTO_MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = Math.max(1, Math.round(img.naturalWidth * s)), h = Math.max(1, Math.round(img.naturalHeight * s));
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        resolve({ src: c.toDataURL('image/jpeg', 0.85), w: w, h: h });
+      };
+      img.onerror = function() { URL.revokeObjectURL(url); reject(new Error('This photo format could not be read')); };
+      img.src = url;
+    });
+  }
+  function bindNotes() {
+    NOTE_KEYS.forEach(function(key) {
+      const box = notesBox(key);
+      const noteIndex = function(el) { const n = el.closest('.note'); return n ? Number(n.getAttribute('data-i')) : -1; };
+      box.addEventListener('input', function(e) {
+        if (!e.target.classList.contains('note-text')) return;
+        forceUppercase(e.target);
+        state.form[key][noteIndex(e.target)].text = e.target.value;
+        schedulePreview();
+      });
+      box.addEventListener('click', function(e) {
+        const b = e.target.closest('button[data-act]');
+        if (!b) return;
+        const act = b.getAttribute('data-act'), list = state.form[key], i = noteIndex(b);
+        if (act === 'add') list.push(emptyNote());
+        else if (act === 'del') list.splice(i, 1);
+        else if (act === 'unphoto') list[i].photo = null;
+        else list[i][act] = !list[i][act];
+        renderAllNotes();
+        schedulePreview();
+        if (act === 'add') { const inputs = box.querySelectorAll('.note-text'); inputs[inputs.length - 1].focus(); }
+      });
+      box.addEventListener('change', function(e) {
+        if (e.target.getAttribute('data-act') !== 'photo') return;
+        const input = e.target, file = input.files && input.files[0], note = state.form[key][noteIndex(input)];
+        input.value = '';
+        if (!file || !note) return;
+        if (photoNumbers(state.form).size >= MAX_PHOTOS) { toast('Up to ' + MAX_PHOTOS + ' photos per form', 'error'); return; }
+        loadPhoto(file).then(function(p) {
+          note.photo = p;
+          renderAllNotes();
+          schedulePreview();
+        }).catch(function(err) { toast(err.message, 'error'); });
+      });
+    });
   }
 
   // ===== Preview rendering (debounced) =====
@@ -1839,6 +2000,7 @@ div.invalid-highlight { outline: 2px solid #dc2626; outline-offset: 4px; border-
     renderItems();
     renderColors();
     renderPayments();
+    renderAllNotes();
   }
 
   // ===== Required-field validation =====
@@ -1956,10 +2118,17 @@ div.invalid-highlight { outline: 2px solid #dc2626; outline-offset: 4px; border-
           requestAnimationFrame(function() { requestAnimationFrame(cb); });
         };
 
+        // Photos are data URLs, but they must be decoded before html2canvas paints them.
+        const imagesReady = function() {
+          return Promise.all(Array.prototype.map.call(doc.images, function(im) {
+            if (im.complete && im.naturalWidth) return im.decode ? im.decode().catch(function() {}) : null;
+            return new Promise(function(r) { im.onload = im.onerror = function() { r(); }; });
+          }));
+        };
         const waitForReady = function(cb) {
           try {
             if (doc.fonts && doc.fonts.ready) {
-              doc.fonts.ready.then(function() { afterLayoutSettles(cb); });
+              doc.fonts.ready.then(imagesReady).then(function() { afterLayoutSettles(cb); });
             } else {
               setTimeout(cb, 800);
             }
@@ -2071,6 +2240,8 @@ div.invalid-highlight { outline: 2px solid #dc2626; outline-offset: 4px; border-
     initSteps();
     bindTextFields();
     bindRadioGroups();
+    bindNotes();
+    renderAllNotes();
     fillOrderDateIfEmpty();
 
     renderItems();
